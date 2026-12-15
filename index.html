@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="لعبة احفر - لعبة معلومات وتحدي أونلاين، كل ما كانت إجابتك أندر نزل الأرنب أعمق!">
+<title>احفر</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐰</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Lalezar&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="cv"></canvas>
+
+<div class="ui-layer">
+  <!-- البطاقة العلوية العائمة -->
+  <header class="top-hud" id="topHud">
+    <div class="hud-top-row">
+      <div class="hud-status">
+        <span class="hearts" id="hudHearts" title="الأرواح المتبقية">❤️❤️❤️</span>
+        <span class="round-pill" id="hudRound">القائمة</span>
+        <span class="mode-pill" id="hudMode" hidden>عشوائي</span>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="btnSound" type="button" title="الصوت" aria-label="تبديل الصوت">🔊</button>
+        <button class="icon-btn" id="btnExit" type="button" title="القائمة الرئيسية" aria-label="خروج">✕</button>
+      </div>
+    </div>
+    <div class="hud-depth-row">
+      <span class="depth-val" id="hudDepth">0</span>
+      <span class="depth-unit">م</span>
+    </div>
+  </header>
+
+  <!-- شريط ترتيب اللاعبين في الأونلاين -->
+  <div class="mp-bar" id="mpBar" hidden></div>
+
+  <!-- شارة الندرة العائمة أثناء الحفر -->
+  <div class="dig-banner" id="digBanner" hidden>
+    <div class="tier-title" id="bannerTier">فحل</div>
+    <div class="tier-meta">
+      <span class="tier-meters" id="bannerMeters">+750 م</span>
+      <span id="bannerNote">حفر عميق</span>
+    </div>
+  </div>
+
+  <!-- بطاقة السؤال العائمة في المنتصف السفلي -->
+  <main class="q-wrapper">
+    <section class="q-card" id="qCard" hidden>
+      <div class="q-cat" id="qCat">الفئة: دول عربية</div>
+      <div class="q-title" id="qTitle">اذكر دولة عربية</div>
+      <div class="q-sub" id="qCount">عدد الإجابات المصنفة: 22</div>
+
+      <div class="timer-row">
+        <div class="timer-track">
+          <div class="timer-fill" id="timerFill"></div>
+        </div>
+        <div class="timer-num" id="timerNum">20.0</div>
+      </div>
+
+      <form class="input-row" id="guessForm" autocomplete="off">
+        <input type="text" class="guess-input" id="guessInput" maxlength="60" placeholder="اكتب إجابتك..." enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="go-btn" id="goBtn">احفر</button>
+      </form>
+
+      <div class="q-footer">
+        <button type="button" class="skip-link" id="btnSkip">تخطّي (-❤️)</button>
+        <span class="feedback-msg" id="feedbackMsg" role="status"></span>
+      </div>
+    </section>
+
+    <section class="spectate-card" id="spectateCard" hidden>
+      <div id="spectateTitle" style="font-family:var(--display);font-size:24px;color:var(--bad);">💀 خلصت أرواحك!</div>
+      <div class="subtitle-pill" id="spectateMyScore">عمقك النهائي: 0 م • بانتظار انتهاء بقية اللاعبين...</div>
+      <div class="spectate-list" id="spectateList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- شاشة القائمة الرئيسية -->
+<div class="modal-backdrop" id="menuModal" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
+  <div class="modal-card">
+    <div class="game-logo"><span>احفر</span></div>
+    <div class="subtitle-pill">3 أرواح • 75 فئة • كل ما كانت إجابتك أندر، نزل الأرنب أعمق!</div>
+
+    <div class="btn-row">
+      <button type="button" class="action-btn primary" id="btnStartRand">ابدأ الحفر</button>
+      <button type="button" class="action-btn online" id="btnOpenOnline">أونلاين 👥</button>
+    </div>
+    <div class="btn-row" style="margin-top:-4px;">
+      <button type="button" class="action-btn small" id="btnOpenCats" style="font-size:19px;padding:8px 24px;">فئة مخصصة (75)</button>
+    </div>
+
+    <div class="tiers-grid" id="tiersLegend"></div>
+  </div>
+</div>
+
+<!-- شاشة اختيار الفئة -->
+<div class="modal-backdrop" id="catsModal" hidden role="dialog" aria-modal="true" aria-labelledby="catsModalTitle">
+  <div class="modal-card">
+    <div id="catsModalTitle" style="font-family:var(--display);font-size:30px;">اختر فئة للعب</div>
+    <input type="text" class="cat-search" id="catSearch" maxlength="40" placeholder="ابحث عن فئة (مثل: أردن، لاعبون، أكلات، تطبيقات...)">
+    <div class="cats-grid" id="catsGrid"></div>
+    <div>
+      <button type="button" class="action-btn small" id="btnCatsBack">رجوع</button>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تأكيد الخروج -->
+<div class="modal-backdrop" id="confirmExitModal" hidden role="dialog" aria-modal="true" aria-labelledby="exitModalTitle">
+  <div class="modal-card">
+    <div id="exitModalTitle" style="font-family:var(--display);font-size:28px;">تأكيد الخروج</div>
+    <div class="subtitle-pill">هل تريد العودة إلى القائمة الرئيسية؟ سيتم إنهاء الجولة الحالية.</div>
+    <div class="btn-row">
+      <button type="button" class="action-btn danger small" id="btnConfirmExitYes">نعم، اخرج</button>
+      <button type="button" class="action-btn primary small" id="btnConfirmExitNo">متابعة اللعب</button>
+    </div>
+  </div>
+</div>
+
+<!-- شاشة نهاية اللعبة -->
+<div class="modal-backdrop" id="endModal" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="modal-card">
+    <div style="font-family:var(--display);font-size:32px;" id="endTitle">انتهى الحفر!</div>
+    <div class="end-score" id="endDepth">0 م</div>
+    <div class="end-rank" id="endRank">خلد مبتدئ</div>
+    <div class="subtitle-pill" id="endBest">أفضل عمق: 0 م</div>
+    <div class="mp-podium" id="mpPodium" hidden></div>
+    <div class="run-summary-box" id="runSummaryBox" hidden>
+      <div class="run-kpis">
+        <span id="endHitsCount">الإجابات الصحيحة: 0</span>
+        <span id="endBestHit">أعمق ضربة: —</span>
+      </div>
+      <div class="run-history-list" id="endHistoryList"></div>
+    </div>
+    <div class="subtitle-pill" id="endGuestWaitNote" hidden>⏳ بانتظار صانع الغرفة لبدء جيم جديد...</div>
+    <div class="btn-row">
+      <button type="button" class="action-btn primary" id="btnPlayAgain">العب مجدداً</button>
+      <button type="button" class="action-btn online" id="btnBackToLobby" hidden>العودة للغرفة 🏠</button>
+      <button type="button" class="action-btn" id="btnToMenu">القائمة</button>
+    </div>
+  </div>
+</div>
+
+<!-- شاشة اللعب الجماعي أونلاين -->
+<div class="modal-backdrop" id="onlineModal" hidden role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+  <div class="modal-card">
+    <div id="onlineModalTitle" style="font-family:var(--display);font-size:30px;">👥 تحدي الأونلاين</div>
+    <div class="subtitle-pill">3 أرواح لكل لاعب • آخر حفّار يصمد وأعمق مسافة يفوز!</div>
+
+    <!-- شاشة الإعداد والانضمام -->
+    <div id="mpSetupView" class="mp-view-stack">
+      <input type="text" class="cat-search" id="mpNameInput" maxlength="14" autocomplete="nickname" placeholder="اكتب اسمك المستعار...">
+
+      <div class="mp-box">
+        <div style="font-size:14px;font-weight:900;">إنشاء غرفة جديدة (مضيف)</div>
+        <div class="mp-row">
+          <select class="mp-select" id="mpCatSelect">
+            <option value="-1">عشوائي (كل الفئات)</option>
+          </select>
+          <button type="button" class="action-btn primary small" id="btnCreateRoom">إنشاء غرفة</button>
+        </div>
+      </div>
+
+      <div class="mp-box">
+        <div style="font-size:14px;font-weight:900;">أو انضم لغرفة صديقك</div>
+        <div class="mp-row">
+          <input type="text" class="cat-search" id="mpJoinCode" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="كود الغرفة (4 أرقام)" style="text-align:center;letter-spacing:3px;">
+          <button type="button" class="action-btn online small" id="btnJoinRoom">انضمام</button>
+        </div>
+      </div>
+
+      <div class="feedback-msg err" id="mpStatusMsg" style="text-align:center;"></div>
+      <div>
+        <button type="button" class="action-btn small" id="btnOnlineBack">رجوع</button>
+      </div>
+    </div>
+
+    <!-- صالة انتظار الغرفة واختيار لون الأرنب -->
+    <div id="mpLobbyView" class="mp-view-stack" hidden>
+      <div class="room-code-card">
+        <div style="font-size:12px;font-weight:800;color:#5c4b41;">شارك هذا الكود مع أصدقائك</div>
+        <div class="room-code-num" id="mpRoomCodeDisplay">0000</div>
+        <div class="room-mode-badge" id="mpLobbyModeBadge">الوضع: عشوائي (كل الفئات)</div>
+        <div id="mpHostLobbyCatRow" class="mp-row" hidden style="width:100%;margin-top:4px;">
+          <select class="mp-select" id="mpLobbyCatSelect"></select>
+        </div>
+        <button type="button" class="suggest-pill" id="btnCopyCode" style="margin-top:4px;">نسخ الكود 📋</button>
+      </div>
+
+      <div class="color-picker-box">
+        <div style="font-size:13px;font-weight:900;text-align:right;">🐰 اختر لون الأرنب تبعك:</div>
+        <div class="color-grid" id="mpColorGrid"></div>
+      </div>
+
+      <div id="mpPlayersHeader" style="font-size:13px;font-weight:900;text-align:right;">اللاعبون المتصلون (1/8):</div>
+      <div class="mp-players-list" id="mpPlayersList"></div>
+
+      <div class="feedback-msg" id="mpLobbyNotice" style="text-align:center;"></div>
+
+      <div class="btn-row">
+        <button type="button" class="action-btn primary small" id="btnStartOnlineMatch" hidden>ابدأ المباراة 🚀</button>
+        <button type="button" class="action-btn danger small" id="btnLeaveRoom">مغادرة الغرفة</button>
+      </div>
+      <div class="subtitle-pill" id="mpGuestWaitNote" hidden>بانتظار المضيف لبدء المباراة...</div>
+    </div>
+  </div>
+</div>
+
+<script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
+<script defer src="احفر داتا.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="renderer.js"></script>
+<script defer src="game.js"></script>
+<script defer src="multiplayer.js"></script>
+</body>
+</html>
